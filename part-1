@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LangCheck 6000 | آزمون زبان</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vazirmatn Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Optional external questions database hook -->
+    <!-- <script src="assets/questions.js"></script> -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Vazirmatn', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #07132b 0%, #030712 58%, #010308 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .ltr { direction: ltr; text-align: left; unicode-bidi: isolate; }
+
+        .glass {
+            background: rgba(10, 18, 36, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: rgba(9, 16, 34, 0.72);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75);
+        }
+
+        #three-globe-container {
+            cursor: grab;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #three-globe-container:active {
+            cursor: grabbing;
+        }
+        #three-globe-container canvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Critical Timer Pulse */
+        @keyframes urgentPulse {
+            0%, 100% { color: #fca5a5; border-color: rgba(239, 68, 68, 0.85); box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }
+            50% { color: #f87171; border-color: rgba(239, 68, 68, 0.25); box-shadow: none; }
+        }
+        .timer-urgent {
+            animation: urgentPulse 1s infinite;
+            background: rgba(127, 29, 29, 0.35) !important;
+        }
+
+        /* Subtle fade transition between views */
+        .fade-in {
+            animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Bubble Answer Sheet Styling */
+        .results-card {
+            max-width: 1120px;
+            width: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+            padding: 28px;
+        }
+
+        .bubble-sheet-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            direction: ltr;
+            width: 100%;
+        }
+
+        @media (min-width: 640px) {
+            .bubble-sheet-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .bubble-sheet-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+
+        .bubble-col {
+            min-width: 0;
+            overflow: hidden;
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 10px 8px;
+        }
+
+        .bubble-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 4px 6px;
+            border-radius: 6px;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .bubble-row-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0;
+            margin-bottom: 4px;
+            padding-bottom: 6px;
+        }
+
+        .q-num {
+            width: 24px;
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: right;
+            color: #94a3b8;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bubble-group {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex-shrink: 0;
+            direction: ltr;
+        }
+
+        .bubble-group-header span {
+            width: 20px;
+            min-width: 20px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .bubble {
+            width: 20px;
+            height: 20px;
+            min-width: 20px;
+            min-height: 20px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9.5px;
+            font-weight: 700;
+            line-height: 1;
+            box-sizing: border-box;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            color: #94a3b8;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+
+        .bubble-correct {
+            background: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+
+        .bubble-wrong {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .bubble-key {
+            border: 2px solid #10b981;
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .bubble-key-skipped {
+            border: 2px solid #38bdf8;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+        }
+
+        /* Print styles for Report Card (A4 friendly) */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: #fff !important; color: #0f172a !important; }
+            .no-print { display: none !important; }
+            #view-report { max-width: 100% !important; padding: 0 !important; }
+            .results-card { padding: 14px !important; margin-bottom: 12px !important; }
+            .print-card {
+                background: #fff !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                color: #0f172a !important;
+            }
+            .print-text-dark { color: #0f172a !important; }
+            .print-muted { color: #475569 !important; }
+            .print-border { border-color: #e2e8f0 !important; }
+            .bubble-sheet-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+            .bubble-col {
+                background: #fff !important;
+                border-color: #cbd5e1 !important;
+                padding: 6px 4px !important;
+            }
+            .bubble-row { padding: 2px 4px !important; gap: 4px !important; }
+            .bubble-row-header { border-color: #cbd5e1 !important; }
+            .q-num { color: #334155 !important; font-size: 9.5px !important; width: 20px !important; }
+            .bubble-group { gap: 3px !important; }
+            .bubble-group-header span { width: 16px !important; min-width: 16px !important; font-size: 8.5px !important; color: #475569 !important; }
+            .bubble {
+                width: 16px !important;
+                height: 16px !important;
+                min-width: 16px !important;
+                min-height: 16px !important;
+                font-size: 8px !important;
+                border-color: #94a3b8 !important;
+                color: #475569 !important;
+                background: #fff !important;
+            }
+            .bubble-correct { background: #10b981 !important; border-color: #10b981 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .bubble-wrong { background: #ef4444 !important; border-color: #ef4444 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .bubble-key { border: 2px solid #10b981 !important; color: #059669 !important; background: rgba(16, 185, 129, 0.12) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .bubble-key-skipped { border: 2px solid #38bdf8 !important; color: #0284c7 !important; background: rgba(56, 189, 248, 0.12) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-100">
+
+    <!-- Toast Container -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirm Modal (No alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm no-print">
+        <div class="glass-card rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center">
+            <h3 class="text-lg font-bold text-white mb-2">پایان آزمون؟</h3>
+            <p id="confirm-desc" class="text-sm text-slate-300 leading-relaxed mb-6"></p>
+            <div class="flex items-center justify-center gap-3">
+                <button id="btn-modal-cancel" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">ادامه آزمون</button>
+                <button id="btn-modal-ok" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-bold transition">صدور کارنامه</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================== -->
+    <!-- 1. LANDING / HERO (Ultra Minimal + 3D Night Earth)     -->
+    <!-- ====================================================== -->
+    <section id="view-hero" class="relative min-h-screen w-full flex flex-col items-center justify-center px-4 py-6 overflow-hidden">
+        <!-- Centered 3D Earth Container -->
+        <div class="relative w-full max-w-[460px] h-[340px] sm:h-[400px] mx-auto flex items-center justify-center">
+            <!-- Soft atmospheric ambient glow behind Three.js canvas -->
+            <div class="absolute inset-0 m-auto w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-sky-500/20 blur-3xl pointer-events-none"></div>
+            <div id="three-globe-container" class="w-full h-full relative z-10 flex items-center justify-center"></div>
+        </div>
+
+        <!-- Clean, Focused Entry Form -->
+        <div class="relative z-10 w-full max-w-sm mx-auto text-center">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mb-1 ltr text-center">LangCheck 6000</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mb-4">
+                زمان آزمون: <span class="text-slate-200 font-semibold ltr">31:25</span>
+            </p>
+            <div class="mb-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/20 text-[11px] font-medium text-sky-200/90">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span class="ltr">3,000+ Questions Pool · 75 Random Questions · 31:25</span>
+            </div>
+
+            <form id="start-form" class="w-full space-y-3" novalidate>
+                <input
+                    id="input-fullname"
+                    type="text"
+                    autocomplete="name"
+                    placeholder="نام و نام خانوادگی خود را وارد کنید"
+                    class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/75 border border-white/15 text-white placeholder-slate-400 text-sm text-center focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25 transition"
+                >
+                <button
+                    type="submit"
+                    class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-sky-500/25 hover:shadow-sky-400/40 transition active:scale-[0.99] cursor-pointer"
+                >
+                    شروع آزمون
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- 2. EXAM PANEL (Ultra Clean, Distraction-Free)          -->
+    <!-- ====================================================== -->
+    <section id="view-exam" class="hidden min-h-screen w-full flex-col">
+        <!-- Minimal Top Bar with Timer Anchored in the Top Corner -->
+        <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3">
+            <div class="flex items-center justify-between gap-3">
+                <!-- Right Corner (RTL start): User Name & Question Counter -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
+                    <span id="hud-username" class="text-xs sm:text-sm font-semibold text-slate-200 truncate"></span>
+                    <span class="hidden sm:inline text-slate-600">|</span>
+                    <span class="text-xs text-slate-400">
+                        سوال <strong id="hud-current" class="text-white">1</strong> از <strong id="hud-total" class="text-white">75</strong>
+                    </span>
+                </div>
+
+                <!-- Left Corner (RTL end): Timer Badge + End Button -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <div id="hud-timer-box" class="px-3.5 py-1.5 rounded-xl glass border border-sky-400/30 text-sm sm:text-base font-black text-sky-100 tracking-wider ltr flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+                        <span id="hud-timer-text">31:25</span>
+                    </div>
+                    <button
+                        id="btn-end-early"
+                        type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition cursor-pointer"
+                    >
+                        پایان
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thin Progress Bar -->
+            <div class="w-full h-1 bg-slate-800/90 rounded-full mt-4 overflow-hidden">
+                <div id="hud-progress" class="h-full bg-gradient-to-l from-sky-400 to-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </header>
+
+        <!-- Centered Single Question Card -->
+        <main class="flex-1 flex items-center justify-center px-4 py-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-10 w-full max-w-3xl fade-in">
+                <!-- Question Prompt -->
+                <h2 id="q-prompt" class="text-xl sm:text-2xl font-bold text-white leading-relaxed mb-8 ltr"></h2>
+
+                <!-- 4 Options -->
+                <div id="q-options" class="grid grid-cols-1 gap-3.5 mb-8"></div>
+
+                <!-- Bottom Action: Skip Button -->
+                <div class="flex items-center justify-center pt-2">
+                    <button
+                        id="btn-skip"
+                        type="button"
+                        class="px-7 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white bg-slate-800/70 hover:bg-slate-700/80 border border-white/10 transition flex items-center gap-2 cursor-pointer"
+                    >
+                        <span>رد کردن (Skip)</span>
+                        <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- 3. REPORT CARD + KEY ANSWER SHEET (No per-Q analysis)  -->
+    <!-- ====================================================== -->
+    <section id="view-report" class="hidden min-h-screen w-full px-4 py-8 sm:py-12 mx-auto" style="max-width: 1120px; box-sizing: border-box;">
+        <!-- Time Expired Notice (only shown if auto-ended at 00:00) -->
+        <div id="timeout-notice" class="hidden mb-5 px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs sm:text-sm font-medium text-center no-print">
+            زمان آزمون (۳۱:۲۵) به پایان رسید و کارنامه شما به‌صورت خودکار صادر شد.
+        </div>
+
+        <!-- Official Report Card -->
+        <div class="glass-card print-card results-card rounded-3xl mb-6 fade-in">
+            <!-- Header -->
+            <div class="flex flex-wrap items-start justify-between gap-4 pb-6 mb-6 border-b border-white/10 print-border">
+                <div>
+                    <div class="text-xs font-bold text-sky-400 tracking-wider uppercase mb-1 ltr text-right">LangCheck 6000</div>
+                    <h1 class="text-2xl sm:text-3xl font-black text-white print-text-dark">کارنامه رسمی آزمون</h1>
+                    <div class="mt-3 text-sm sm:text-base text-slate-300 print-muted">
+                        نام داوطلب: <strong id="rep-fullname" class="text-white print-text-dark font-bold"></strong>
+                    </div>
+                </div>
+                <div class="text-left text-xs text-slate-400 print-muted space-y-1">
+                    <div>تاریخ: <span id="rep-date" class="text-slate-200 print-text-dark font-medium"></span></div>
+                    <div>زمان سپری‌شده: <span id="rep-time" class="text-slate-200 print-text-dark font-medium ltr"></span></div>
+                </div>
+            </div>
+
+            <!-- Main Stats Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 mb-8">
+                <div class="rounded-2xl p-4 text-center bg-sky-500/10 border border-sky-400/25">
+                    <div class="text-xs text-sky-300 mb-1">نمره / درصد کل</div>
+                    <div id="rep-percent" class="text-3xl font-black text-white print-text-dark">0%</div>
+                </div>
+                <div class="rounded-2xl p-4 text-center bg-emerald-500/10 border border-emerald-400/25">
+                    <div class="text-xs text-emerald-300 mb-1">صحیح</div>
+                    <div id="rep-correct" class="text-3xl font-black text-emerald-400">0</div>
+                </div>
+                <div class="rounded-2xl p-4 text-center bg-rose-500/10 border border-rose-400/25">
+                    <div class="text-xs text-rose-300 mb-1">غلط</div>
+                    <div id="rep-wrong" class="text-3xl font-black text-rose-400">0</div>
+                </div>
+                <div class="rounded-2xl p-4 text-center bg-slate-500/10 border border-slate-400/25">
+                    <div class="text-xs text-slate-300 mb-1">رد شده (Skip)</div>
+                    <div id="rep-skipped" class="text-3xl font-black text-slate-300 print-text-dark">0</div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-wrap items-center justify-center gap-3 no-print">
+                <button
+                    id="btn-print"
+                    type="button"
+                    class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition flex items-center gap-2 cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>چاپ / دانلود کارنامه</span>
+                </button>
+                <button
+                    id="btn-restart"
+                    type="button"
+                    class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-white/10 transition cursor-pointer"
+                >
+                    شروع مجدد
+                </button>
+            </div>
+        </div>
+
+        <!-- Clean Answer Sheet / Bubble Sheet (ONLY Key, NO per-question analysis) -->
+        <div class="glass-card print-card rounded-3xl p-6 sm:p-8 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <h2 class="text-lg font-bold text-white print-text-dark">پاسخنامه کلیدی</h2>
+                <div class="flex items-center gap-4 text-[11px] text-slate-300 print-muted">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>صحیح</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>غلط</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>رد شده</span>
+                </div>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-center border-collapse">
+                    <thead>
+                        <tr class="text-xs text-slate-400 print-muted border-b border-white/10 print-border">
+                            <th class="py-3 px-2 font-semibold">شماره سوال</th>
+                            <th class="py-3 px-2 font-semibold">انتخاب شما</th>
+                            <th class="py-3 px-2 font-semibold">گزینه صحیح</th>
+                            <th class="py-3 px-2 font-semibold">وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody id="answer-sheet-body" class="divide-y divide-white/5 print-border"></tbody>
+                </table>
+            </div>
+        </div>
+        <!-- Official Bubble Answer Sheet (Multi-column Filled Grid) -->
+        <div class="glass-card print-card results-card rounded-3xl fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-white/10 print-border">
+                <div>
+                    <h2 class="text-lg font-bold text-white print-text-dark">پاسخبرگ دایره‌ای (Bubble Sheet)</h2>
+                    <p class="text-[11px] text-slate-400 print-muted mt-0.5">خلاصه تصویری پاسخ‌های ثبت‌شده شما در مقایسه با کلید اصلی آزمون</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300 print-muted">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-sm shadow-emerald-500/50"></span>صحیح</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shadow-sm shadow-rose-500/50"></span>انتخاب غلط</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-emerald-400 bg-emerald-500/15 inline-block"></span>پاسخ صحیح</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-sky-400 bg-sky-500/15 inline-block"></span>نزده (کلید)</span>
+                </div>
+            </div>
+
+            <!-- Multi-Column Filled Bubble Sheet Grid (75 Questions -> 5 columns on desktop, 3 on tablet, 2 on mobile) -->
+            <div id="bubble-sheet-grid" class="bubble-sheet-grid"></div>
+        </div>
+    </section>
+
+    <script>
+        /* =========================================================
+           1. ULTRA-DETAILED 3D NIGHT EARTH (Strictly Centered)
+           ========================================================= */
+        (function initCenteredNightEarth() {
+            const container = document.getElementById('three-globe-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+
+            const getSize = () => ({
+                width: Math.max(container.clientWidth || 360, 200),
+                height: Math.max(container.clientHeight || 360, 200)
+            });
+
+            const { width, height } = getSize();
+
+            // Strictly centered camera looking directly at (0, 0, 0)
+            const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            camera.position.set(0, 0, 5.2);
+            camera.lookAt(0, 0, 0);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(width, height);
+            renderer.setClearColor(0x000000, 0);
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // Root group locked at exact origin (0, 0, 0)
+            const globeGroup = new THREE.Group();
+            globeGroup.position.set(0, 0, 0);
+            scene.add(globeGroup);
+
+            // Lighting
+            scene.add(new THREE.AmbientLight(0x334155, 0.9));
+            const sunLight = new THREE.DirectionalLight(0x93c5fd, 1.3);
+            sunLight.position.set(5, 3, 5);
+            scene.add(sunLight);
+
+            // High-resolution Canvas fallback texture for Night Earth
+            function createNightEarthFallback() {
+                const c = document.createElement('canvas');
+                c.width = 1024;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+
+                // Deep ocean gradient
+                const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+                grad.addColorStop(0, '#020617');
+                grad.addColorStop(0.5, '#07142c');
+                grad.addColorStop(1, '#020617');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, c.width, c.height);
+
+                // Stylized continents
+                ctx.fillStyle = '#0f1c36';
+                const blobs = [
+                    [190, 175, 110, 65], [270, 315, 58, 95],
+                    [515, 155, 95, 50],  [535, 285, 78, 88],
+                    [730, 175, 165, 78], [825, 355, 70, 42]
+                ];
+                blobs.forEach(([x, y, rx, ry]) => {
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, rx, ry, 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // City lights clusters
+                for (let i = 0; i < 1600; i++) {
+                    const b = blobs[i % blobs.length];
+                    const a = Math.random() * Math.PI * 2;
+                    const r = Math.sqrt(Math.random());
+                    const x = b[0] + Math.cos(a) * b[2] * r * 0.92;
+                    const y = b[1] + Math.sin(a) * b[3] * r * 0.92;
+                    const sz = Math.random() * 1.9 + 0.5;
+                    ctx.fillStyle = Math.random() > 0.25 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.75)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, sz, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            // Earth Sphere
+            const earthGeo = new THREE.SphereGeometry(1.55, 64, 64);
+            const fallbackTex = createNightEarthFallback();
+            const earthMat = new THREE.MeshPhongMaterial({
+                map: fallbackTex,
+                specular: new THREE.Color(0x1d4ed8),
+                shininess: 14
+            });
+            const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+            earthMesh.position.set(0, 0, 0);
+            globeGroup.add(earthMesh);
+
+            // Try loading real high-res Earth-night & topology textures with graceful fallback
+            const loader = new THREE.TextureLoader();
+            loader.setCrossOrigin('anonymous');
+            loader.load(
+                'https://unpkg.com/three-globe/example/img/earth-night.jpg',
+                (tex) => {
+                    earthMat.map = tex;
+                    earthMat.needsUpdate = true;
+                }
+            );
+            loader.load(
+                'https://unpkg.com/three-globe/example/img/earth-topology.png',
+                (bump) => {
+                    earthMat.bumpMap = bump;
+                    earthMat.bumpScale = 0.04;
+                    earthMat.needsUpdate = true;
+                }
+            );
+
+            // Subtle Moving Cloud Layer
+            const cloudCanvas = document.createElement('canvas');
+            cloudCanvas.width = 512;
+            cloudCanvas.height = 256;
+            const cCtx = cloudCanvas.getContext('2d');
+            for (let i = 0; i < 90; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 256;
+                const r = 10 + Math.random() * 28;
+                const g = cCtx.createRadialGradient(x, y, 0, x, y, r);
+                g.addColorStop(0, 'rgba(186, 230, 253, 0.14)');
+                g.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                cCtx.fillStyle = g;
+                cCtx.beginPath();
+                cCtx.arc(x, y, r, 0, Math.PI * 2);
+                cCtx.fill();
+            }
+            const cloudMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.58, 48, 48),
+                new THREE.MeshBasicMaterial({
+                    map: new THREE.CanvasTexture(cloudCanvas),
+                    transparent: true,
+                    depthWrite: false
+                })
+            );
+            cloudMesh.position.set(0, 0, 0);
+            globeGroup.add(cloudMesh);
+
+            // Dual-layer Fresnel Atmosphere
+            const createAtmosphere = (radius, colorHex, power, intensity, side) => new THREE.Mesh(
+                new THREE.SphereGeometry(radius, 64, 64),
+                new THREE.ShaderMaterial({
+                    vertexShader: `
+                        varying vec3 vNormal;
+                        void main() {
+                            vNormal = normalize(normalMatrix * normal);
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vNormal;
+                        void main() {
+                            float glow = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), ${power.toFixed(2)});
+                            gl_FragColor = vec4(${colorHex}, glow * ${intensity.toFixed(2)});
+                        }
+                    `,
+                    blending: THREE.AdditiveBlending,
+                    side,
+                    transparent: true,
+                    depthWrite: false
+                })
+            );
+            globeGroup.add(createAtmosphere(1.63, '0.22, 0.74, 0.97', 3.0, 0.75, THREE.FrontSide));
+            globeGroup.add(createAtmosphere(1.78, '0.06, 0.45, 0.95', 4.0, 0.65, THREE.BackSide));
+
+            // Orbital Arcs
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.25
+            });
+            const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.008, 12, 120), ringMat);
+            ring1.rotation.x = Math.PI / 2.6;
+            ring1.rotation.y = 0.35;
+            globeGroup.add(ring1);
+
+            const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.16, 0.005, 12, 120), new THREE.MeshBasicMaterial({
+                color: 0x818cf8,
+                transparent: true,
+                opacity: 0.18
+            }));
+            ring2.rotation.x = Math.PI / 1.9;
+            ring2.rotation.y = -0.55;
+            globeGroup.add(ring2);
+
+            // Starfield
+            const starCount = 450;
+            const starPositions = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                starPositions[i * 3] = (Math.random() - 0.5) * 18;
+                starPositions[i * 3 + 1] = (Math.random() - 0.5) * 18;
+                starPositions[i * 3 + 2] = -2 - Math.random() * 10;
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+            scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+                color: 0xe0f2fe,
+                size: 0.045,
+                transparent: true,
+                opacity: 0.75
+            })));
+
+            // Drag to rotate (centered around origin)
+            let isDragging = false;
+            let prevX = 0, prevY = 0;
+            const onStart = (x, y) => { isDragging = true; prevX = x; prevY = y; };
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                globeGroup.rotation.y += (x - prevX) * 0.007;
+                globeGroup.rotation.x = Math.max(-0.9, Math.min(0.9, globeGroup.rotation.x + (y - prevY) * 0.007));
+                prevX = x; prevY = y;
+            };
+            const onEnd = () => { isDragging = false; };
+
+            container.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onEnd);
+            container.addEventListener('touchstart', e => {
+                if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (isDragging && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', onEnd);
+
+            // Responsive Resize Handler keeping exact center
+            const handleResize = () => {
+                const sz = getSize();
+                camera.aspect = sz.width / sz.height;
+                camera.position.set(0, 0, 5.2);
+                camera.lookAt(0, 0, 0);
+                camera.updateProjectionMatrix();
+                renderer.setSize(sz.width, sz.height);
+            };
+            window.addEventListener('resize', handleResize);
+
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+                if (!isDragging) {
+                    globeGroup.rotation.y += 0.0022;
+                }
+                cloudMesh.rotation.y += 0.0008;
+                ring1.rotation.z += 0.0015;
+                ring2.rotation.z -= 0.001;
+                renderer.render(scene, camera);
+            }
+            window.addEventListener('load', handleResize);
+            animate();
+        })();
+
+        /* =========================================================
+           2. PROCEDURAL 3,000-QUESTION BANK GENERATOR (A1 - C2)
+              - Generates exactly 3,000 unique English questions instantly
+              - Covers Grammar, Vocabulary, Idioms/Phrasal Verbs, Context
+              - Falls back to external window.QUESTIONS if loaded
+           ========================================================= */
+        const EXAM_QUESTION_COUNT = 75;
+        const BANK_TARGET_SIZE = 3000;
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function makeOptionSet(correct, distractors) {
+            const unique = [correct];
+            for (const d of distractors) {
+                if (unique.length >= 4) break;
+                if (d && d !== correct && !unique.includes(d)) unique.push(d);
+            }
+            const shuffled = shuffleArray(unique);
+            return { options: shuffled, answer: shuffled.indexOf(correct) };
+        }
+
+        function generateQuestionBank() {
+            const pool = [];
+            const seen = new Set();
+            let idCounter = 1;
+
+            const pushUnique = (level, q, correct, distractors) => {
+                if (pool.length >= BANK_TARGET_SIZE) return;
+                const key = `${q}::${correct}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                const { options, answer } = makeOptionSet(correct, distractors);
+                pool.push({ id: idCounter++, level, q, options, answer });
+            };
+
+            const subjects = ["She", "He", "The manager", "My colleague", "Our team", "The student", "Elena", "David", "The doctor", "The architect", "The teacher", "Their neighbor", "The researcher", "A traveler", "The engineer"];
+            const pluralSubjects = ["They", "We", "The students", "The researchers", "My friends", "The engineers", "Our neighbors", "The designers", "The tourists", "The athletes", "The scientists", "The volunteers"];
+            const timePast = ["yesterday", "last night", "two days ago", "last week", "on Monday", "earlier today", "last summer", "a month ago"];
+            const timeFuture = ["tomorrow", "next week", "soon", "on Friday", "next month", "this weekend", "later tonight", "by noon"];
+
+            // --- A1/A2/B1/B2 Grammar: Verb Tenses & Conditionals ---
+            const verbs = [
+                ["work", "works", "worked", "working", "has worked", "will work", "had worked"],
+                ["finish", "finishes", "finished", "finishing", "has finished", "will finish", "had finished"],
+                ["visit", "visits", "visited", "visiting", "has visited", "will visit", "had visited"],
+                ["prepare", "prepares", "prepared", "preparing", "has prepared", "will prepare", "had prepared"],
+                ["review", "reviews", "reviewed", "reviewing", "has reviewed", "will review", "had reviewed"],
+                ["organize", "organizes", "organized", "organizing", "has organized", "will organize", "had organized"],
+                ["travel", "travels", "traveled", "traveling", "has traveled", "will travel", "had traveled"],
+                ["attend", "attends", "attended", "attending", "has attended", "will attend", "had attended"],
+                ["submit", "submits", "submitted", "submitting", "has submitted", "will submit", "had submitted"],
+                ["check", "checks", "checked", "checking", "has checked", "will check", "had checked"],
+                ["open", "opens", "opened", "opening", "has opened", "will open", "had opened"],
+                ["clean", "cleans", "cleaned", "cleaning", "has cleaned", "will clean", "had cleaned"],
+                ["paint", "paints", "painted", "painting", "has painted", "will paint", "had painted"],
+                ["repair", "repairs", "repaired", "repairing", "has repaired", "will repair", "had repaired"],
+                ["design", "designs", "designed", "designing", "has designed", "will design", "had designed"],
+                ["record", "records", "recorded", "recording", "has recorded", "will record", "had recorded"],
+                ["update", "updates", "updated", "updating", "has updated", "will update", "had updated"],
+                ["follow", "follows", "followed", "following", "has followed", "will follow", "had followed"],
+                ["study", "studies", "studied", "studying", "has studied", "will study", "had studied"],
+                ["discuss", "discusses", "discussed", "discussing", "has discussed", "will discuss", "had discussed"]
+            ];
+
+            const objects = [
+                "the report", "the project", "the presentation", "the museum", "the schedule",
+                "the document", "the plan", "the meeting", "the assignment", "the proposal",
+                "the article", "the blueprint", "the budget", "the notes", "the application",
+                "the workshop", "the conference", "the studio", "the website", "the system"
+            ];
+
+            // --- Vocabulary (A1 - C2) ---
+            const vocab = [
+                // A1-A2
+                ["A1", "happy", "joyful", ["angry", "tired", "hungry"]],
+                ["A1", "big", "large", ["tiny", "slow", "cold"]],
+                ["A1", "fast", "quick", ["quiet", "heavy", "dark"]],
+                ["A1", "start", "begin", ["finish", "close", "break"]],
+                ["A1", "smart", "clever", ["lazy", "loud", "weak"]],
+                ["A1", "easy", "simple", ["hard", "expensive", "empty"]],
+                ["A2", "improve", "make better", ["ignore", "forget", "destroy"]],
+                ["A2", "borrow", "take temporarily", ["throw away", "invent", "cancel"]],
+                ["A2", "crowded", "full of people", ["completely empty", "very noisy", "quite dangerous"]],
+                ["A2", "arrive", "reach a place", ["leave early", "get lost", "stay home"]],
+                ["A2", "polite", "respectful", ["rude", "selfish", "careless"]],
+                ["A2", "ancient", "very old", ["brand new", "very small", "very soft"]],
+                // B1-B2
+                ["B1", "essential", "necessary", ["optional", "harmful", "rare"]],
+                ["B1", "reliable", "dependable", ["careless", "temporary", "secret"]],
+                ["B1", "hesitate", "pause in uncertainty", ["decide instantly", "laugh loudly", "move quickly"]],
+                ["B1", "predict", "forecast", ["remember", "prevent", "confuse"]],
+                ["B1", "expand", "grow larger", ["shrink", "hide", "freeze"]],
+                ["B1", "accurate", "exact", ["vague", "unfair", "delayed"]],
+                ["B2", "compelling", "convincing", ["boring", "weak", "ordinary"]],
+                ["B2", "resilient", "able to recover quickly", ["easily broken", "very stubborn", "always silent"]],
+                ["B2", "concise", "brief and clear", ["long and confusing", "loud and rude", "slow and weak"]],
+                ["B2", "ambiguous", "open to multiple meanings", ["crystal clear", "strictly forbidden", "widely praised"]],
+                ["B2", "verify", "confirm the truth of", ["make up", "hide from", "laugh at"]],
+                ["B2", "preserve", "protect from damage", ["destroy", "ignore", "replace"]],
+                ["B2", "consensus", "general agreement", ["bitter argument", "strict penalty", "sudden silence"]],
+                ["B2", "reluctant", "unwilling", ["eager", "confident", "polite"]],
+                // C1-C2
+                ["C1", "pragmatic", "practical and realistic", ["idealistic", "reckless", "emotional"]],
+                ["C1", "ubiquitous", "present everywhere", ["extremely rare", "deeply hidden", "completely outdated"]],
+                ["C1", "mitigate", "make less severe", ["intensify", "ignore", "exaggerate"]],
+                ["C1", "eloquent", "fluent and persuasive", ["silent", "clumsy", "hesitant"]],
+                ["C1", "scrutinize", "examine closely", ["glance at", "approve blindly", "abandon"]],
+                ["C1", "alleviate", "relieve or reduce", ["worsen", "delay", "provoke"]],
+                ["C2", "ephemeral", "lasting a very short time", ["eternal", "enormous", "predictable"]],
+                ["C2", "fastidious", "very attentive to detail", ["careless", "generous", "timid"]],
+                ["C2", "magnanimous", "generous and forgiving", ["petty", "arrogant", "anxious"]],
+                ["C2", "equivocal", "uncertain or ambiguous", ["decisive", "transparent", "obvious"]],
+                ["C2", "obfuscate", "make unclear intentionally", ["clarify", "accelerate", "simplify"]],
+                ["C2", "recalcitrant", "stubbornly resisting authority", ["obedient", "cheerful", "fragile"]]
+            ];
+
+            // --- Idioms & Phrasal Verbs (B1 - C2) ---
+            const idioms = [
+                ["B1", "call it a day", "stop working for the rest of the day", ["start a new job", "cancel a holiday", "work all night"]],
+                ["B1", "break a leg", "good luck", ["be careful", "run faster", "stop talking"]],
+                ["B1", "once in a blue moon", "very rarely", ["every single week", "very loudly", "by accident"]],
+                ["B2", "hit the nail on the head", "describe a situation accurately", ["make a big mistake", "build something fast", "lose your temper"]],
+                ["B2", "think outside the box", "think creatively", ["follow every rule", "stay indoors", "work alone"]],
+                ["B2", "a blessing in disguise", "something good that seemed bad at first", ["a sudden storm", "a hidden mistake", "an expensive gift"]],
+                ["B2", "cut corners", "do something poorly to save time or money", ["finish early with pride", "clean the room", "draw carefully"]],
+                ["C1", "beat around the bush", "avoid talking directly about the issue", ["walk in the garden", "speak very fast", "solve the problem immediately"]],
+                ["C1", "bite the bullet", "face a difficult situation bravely", ["avoid responsibility", "eat something spicy", "complain loudly"]],
+                ["C1", "burn the midnight oil", "work or study late into the night", ["waste energy", "sleep early", "turn off the lights"]],
+                ["C2", "a double-edged sword", "something with both advantages and disadvantages", ["a sharp weapon", "an easy victory", "a harmless joke"]],
+                ["C2", "read between the lines", "understand the hidden meaning", ["skip the paragraph", "write very neatly", "memorize every word"]]
+            ];
+
+            const phrasalVerbs = [
+                ["B1", "put off", "postpone", ["cancel forever", "wear", "discover"]],
+                ["B1", "turn down", "reject", ["accept", "repeat", "increase"]],
+                ["B1", "look up", "search for information", ["ignore", "destroy", "borrow"]],
+                ["B2", "come across", "find by chance", ["throw away", "forget completely", "argue about"]],
+                ["B2", "run out of", "have no more left", ["buy too much of", "hide away", "repair quickly"]],
+                ["B2", "bring up", "mention a topic", ["forget a name", "close a door", "cancel a trip"]],
+                ["C1", "put up with", "tolerate", ["celebrate", "avoid", "criticize"]],
+                ["C1", "live up to", "meet expectations", ["fall behind", "give up on", "forget about"]],
+                ["C1", "do away with", "eliminate or abolish", ["create", "decorate", "protect"]]
+            ];
+
+            // 1. Seed curated Vocabulary questions
+            vocab.forEach(([lvl, word, meaning, dist]) => {
+                pushUnique(lvl, `Choose the closest meaning to the word "${word}":`, meaning, dist);
+                pushUnique(lvl, `Which word best matches the definition: "${meaning}"?`, word, [dist[0].split(' ')[0], dist[1].split(' ')[0], "ordinary"]);
+            });
+
+            // 2. Seed Idioms & Phrasal Verbs
+            idioms.forEach(([lvl, idm, meaning, dist]) => {
+                pushUnique(lvl, `What does the idiom "${idm}" mean?`, meaning, dist);
+            });
+            phrasalVerbs.forEach(([lvl, pv, meaning, dist]) => {
+                pushUnique(lvl, `Choose the best synonym for the phrasal verb "${pv}":`, meaning, dist);
+            });
+
+            // 3. Combinatorial Grammar & Context Templates across A1 - C2 until exactly 3,000 unique questions
+            let round = 0;
+            while (pool.length < BANK_TARGET_SIZE && round < 25) {
+                for (let vi = 0; vi < verbs.length && pool.length < BANK_TARGET_SIZE; vi++) {
+                    const [base, s3, past, ing, presPerf, fut, pastPerf] = verbs[vi];
+                    const obj = objects[(vi + round) % objects.length];
+                    const subj = subjects[(vi + round * 3) % subjects.length];
+                    const pSubj = pluralSubjects[(vi + round * 2) % pluralSubjects.length];
+                    const tPast = timePast[(vi + round) % timePast.length];
+                    const tFut = timeFuture[(vi + round) % timeFuture.length];
+
+                    // A1: Present Simple
+                    pushUnique("A1", `${subj} usually ______ ${obj} every morning.`, s3, [base, past, ing]);
+                    // A1: Past Simple
+                    pushUnique("A1", `${pSubj} ______ ${obj} ${tPast}.`, past, [base, s3, fut]);
+                    // A2: Future
+                    pushUnique("A2", `${subj} ______ ${obj} ${tFut}.`, fut, [past, ing, s3]);
+                    // A2: Present Continuous
+                    pushUnique("A2", `Right now, ${pSubj.toLowerCase()} are ______ ${obj}.`, ing, [base, past, s3]);
+                    // B1: Present Perfect
+                    pushUnique("B1", `${subj} ______ ${obj} already.`, presPerf, [past, fut, ing]);
+                    // B1: First Conditional
+                    pushUnique("B1", `If ${subj.toLowerCase()} ______ ${obj} on time, we will leave early.`, s3, [past, fut, pastPerf]);
+                    // B2: Past Perfect
+                    pushUnique("B2", `By the time I called, ${subj.toLowerCase()} ______ ${obj}.`, pastPerf, [base, s3, fut]);
+                    // B2: Gerund after preposition
+                    pushUnique("B2", `${pSubj} insisted on ______ ${obj} before leaving.`, ing, [base, past, s3]);
+                    // C1: Third Conditional
+                    pushUnique("C1", `If ${subj.toLowerCase()} ______ ${obj} earlier, the issue would have been avoided.`, pastPerf, [past, s3, fut]);
+                    // C1: Subjunctive
+                    pushUnique("C1", `The director recommended that ${subj.toLowerCase()} ______ ${obj} immediately.`, base, [s3, past, ing]);
+                    // C2: Inversion
+                    pushUnique("C2", `Rarely does ${subj.toLowerCase()} ______ ${obj} without careful planning.`, base, [s3, past, ing]);
+                }
+                round++;
+            }
+
+            // Safety fill with level-tagged contextual vocab variations if still under 3,000
+            let idx = 0;
+            while (pool.length < BANK_TARGET_SIZE) {
+                const [lvl, word, meaning, dist] = vocab[idx % vocab.length];
+                const subj = subjects[idx % subjects.length];
+                const ctx = ["in the report", "during the lecture", "in her essay", "at the conference", "in the interview", "throughout the article"][idx % 6];
+                pushUnique(lvl, `In the sentence "${subj} used the term '${word}' ${ctx}", what does '${word}' mean?`, meaning, dist);
+                idx++;
+            }
+
+            return pool.slice(0, BANK_TARGET_SIZE);
+        }
+
+        // Build the 3,000-question pool once on startup
+        const QUESTION_POOL = generateQuestionBank();
+
+        function getRandomExamQuestions() {
+            const source = (Array.isArray(window.QUESTIONS) && window.QUESTIONS.length > 0)
+                ? window.QUESTIONS.map((q, i) => ({
+                    id: q.id || i + 1,
+                    level: q.level || "Mix",
+                    q: q.question || q.q || "",
+                    options: q.options || q.choices || ["A", "B", "C", "D"],
+                    answer: typeof q.answer === "number" ? q.answer : 0
+                }))
+                : QUESTION_POOL;
+
+            return shuffleArray(source).slice(0, Math.min(EXAM_QUESTION_COUNT, source.length));
+        }
+
+        /* =========================================================
+           3. EXAM STATE & 31:25 COUNTDOWN TIMER
+           ========================================================= */
+        const TOTAL_SECONDS = (31 * 60) + 25; // 31:25 exact
+
+        const app = {
+            userName: '',
+            questions: [],
+            current: 0,
+            answers: {}, // index -> option index (undefined if skipped)
+            secondsLeft: TOTAL_SECONDS,
+            timerId: null,
+            active: false,
+            timedOut: false
+        };
+
+        const LETTERS = ['A', 'B', 'C', 'D'];
+
+        function formatMMSS(sec) {
+            const s = Math.max(0, sec);
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function toast(msg, type = 'warn') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const colors = {
+                warn: 'bg-amber-500/20 border-amber-400/40 text-amber-200',
+                danger: 'bg-rose-500/25 border-rose-400/50 text-rose-200',
+                info: 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+            };
+            el.className = `px-4 py-2 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-semibold shadow-xl ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 2800);
+        }
+
+        function showView(id) {
+            ['view-hero', 'view-exam', 'view-report'].forEach(v => {
+                const el = document.getElementById(v);
+                if (v === id) {
+                    el.classList.remove('hidden');
+                    if (v !== 'view-report') el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startExam() {
+            const nameInput = document.getElementById('input-fullname');
+            const name = nameInput.value.trim();
+            if (!name) {
+                toast('لطفاً نام و نام خانوادگی خود را وارد کنید.', 'warn');
+                nameInput.focus();
+                return;
+            }
+
+            app.userName = name;
+            app.questions = getRandomExamQuestions();
+            app.current = 0;
+            app.answers = {};
+            app.secondsLeft = TOTAL_SECONDS;
+            app.timedOut = false;
+            app.active = true;
+
+            document.getElementById('hud-username').textContent = app.userName;
+            document.getElementById('hud-total').textContent = app.questions.length;
+
+            showView('view-exam');
+            renderCurrentQuestion();
+            updateTimerDisplay();
+            startCountdown();
+        }
+
+        function startCountdown() {
+            clearInterval(app.timerId);
+            app.timerId = setInterval(() => {
+                if (!app.active) return clearInterval(app.timerId);
+                app.secondsLeft--;
+                updateTimerDisplay();
+
+                if (app.secondsLeft === 60) {
+                    toast('تنها ۱ دقیقه تا پایان آزمون باقی مانده است!', 'danger');
+                }
+                if (app.secondsLeft <= 0) {
+                    clearInterval(app.timerId);
+                    app.secondsLeft = 0;
+                    app.timedOut = true;
+                    finishExam();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const box = document.getElementById('hud-timer-box');
+            const textEl = document.getElementById('hud-timer-text');
+            if (textEl) textEl.textContent = formatMMSS(app.secondsLeft);
+            if (app.secondsLeft <= 60) {
+                box.classList.add('timer-urgent');
+            } else {
+                box.classList.remove('timer-urgent');
+            }
+        }
+
+        function renderCurrentQuestion() {
+            const q = app.questions[app.current];
+            if (!q) return;
+
+            document.getElementById('hud-current').textContent = app.current + 1;
+            const pct = ((app.current) / app.questions.length) * 100;
+            document.getElementById('hud-progress').style.width = `${pct}%`;
+
+            document.getElementById('q-prompt').textContent = q.q || q.question;
+
+            const optsEl = document.getElementById('q-options');
+            optsEl.innerHTML = '';
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full ltr p-4 sm:p-5 rounded-2xl bg-slate-900/65 hover:bg-sky-500/15 border border-white/10 hover:border-sky-400/60 text-slate-100 hover:text-white transition flex items-center gap-4 text-left cursor-pointer group';
+                btn.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl shrink-0 bg-slate-800 group-hover:bg-sky-400 text-slate-300 group-hover:text-slate-950 font-black text-sm flex items-center justify-center transition">${LETTERS[idx] || idx + 1}</span>
+                    <span class="text-base sm:text-lg leading-snug">${optText}</span>
+                `;
+                btn.onclick = () => {
+                    app.answers[app.current] = idx;
+                    advanceQuestion();
+                };
+                optsEl.appendChild(btn);
+            });
+        }
+
+        function advanceQuestion() {
+            if (app.current < app.questions.length - 1) {
+                app.current++;
+                renderCurrentQuestion();
+            } else {
+                finishExam();
+            }
+        }
+
+        /* =========================================================
+           4. REPORT CARD & VISUAL FILLED BUBBLE ANSWER SHEET
+           ========================================================= */
+        function finishExam() {
+            clearInterval(app.timerId);
+            app.active = false;
+
+            const timeSpent = TOTAL_SECONDS - app.secondsLeft;
+            let correct = 0, wrong = 0, skipped = 0;
+
+            const grid = document.getElementById('bubble-sheet-grid');
+            grid.innerHTML = '';
+
+            // Split 75 questions cleanly into 5 vertical columns (15 per column on desktop)
+            const total = app.questions.length || 1;
+            const perCol = Math.ceil(total / 5);
+
+            for (let colStart = 0; colStart < total; colStart += perCol) {
+                const colCard = document.createElement('div');
+                colCard.className = 'bubble-col';
+
+                // Column Header
+                const header = document.createElement('div');
+                header.className = 'bubble-row bubble-row-header';
+                header.innerHTML = `<span class="q-num">#</span><div class="bubble-group bubble-group-header"><span>A</span><span>B</span><span>C</span><span>D</span></div>`;
+                colCard.appendChild(header);
+
+                const colEnd = Math.min(colStart + perCol, total);
+                for (let idx = colStart; idx < colEnd; idx++) {
+                    const q = app.questions[idx];
+                    const userAns = app.answers[idx];
+                    const isSkipped = userAns === undefined;
+                    const isCorrect = !isSkipped && userAns === q.answer;
+
+                    if (isSkipped) skipped++;
+                    else if (isCorrect) correct++;
+                    else wrong++;
+
+                    const row = document.createElement('div');
+                    row.className = 'bubble-row';
+
+                    const numSpan = document.createElement('span');
+                    numSpan.className = 'q-num';
+                    numSpan.textContent = idx + 1;
+                    row.appendChild(numSpan);
+
+                    const bubblesWrap = document.createElement('div');
+                    bubblesWrap.className = 'bubble-group';
+
+                    LETTERS.forEach((letter, optIdx) => {
+                        const b = document.createElement('span');
+                        let cls = 'bubble';
+                        if (isSkipped && optIdx === q.answer) {
+                            cls += ' bubble-key-skipped';
+                        } else if (isCorrect && optIdx === q.answer) {
+                            cls += ' bubble-correct';
+                        } else if (!isSkipped && !isCorrect) {
+                            if (optIdx === userAns) cls += ' bubble-wrong';
+                            else if (optIdx === q.answer) cls += ' bubble-key';
+                        }
+                        b.className = cls;
+                        b.textContent = letter;
+                        bubblesWrap.appendChild(b);
+                    });
+
+                    row.appendChild(bubblesWrap);
+                    colCard.appendChild(row);
+                }
+
+                grid.appendChild(colCard);
+            }
+
+            const percent = Math.round((correct / total) * 100);
+
+            document.getElementById('rep-fullname').textContent = app.userName;
+            document.getElementById('rep-date').textContent = new Date().toLocaleDateString('fa-IR', {
+                year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            document.getElementById('rep-time').textContent = formatMMSS(timeSpent);
+            document.getElementById('rep-percent').textContent = `${percent}%`;
+            document.getElementById('rep-correct').textContent = correct;
+            document.getElementById('rep-wrong').textContent = wrong;
+            document.getElementById('rep-skipped').textContent = skipped;
+
+            const notice = document.getElementById('timeout-notice');
+            if (app.timedOut) notice.classList.remove('hidden');
+            else notice.classList.add('hidden');
+
+            showView('view-report');
+        }
+
+        /* =========================================================
+           5. EVENT LISTENERS
+           ========================================================= */
+        document.getElementById('start-form').addEventListener('submit', e => {
+            e.preventDefault();
+            startExam();
+        });
+
+        document.getElementById('btn-skip').addEventListener('click', () => {
+            // Explicitly mark as skipped (undefined)
+            delete app.answers[app.current];
+            advanceQuestion();
+        });
+
+        document.getElementById('btn-end-early').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            const answered = Object.keys(app.answers).length;
+            const remaining = app.questions.length - answered;
+            document.getElementById('confirm-desc').textContent = remaining > 0
+                ? `${remaining} سوال باقی مانده است. آیا می‌خواهید آزمون را تمام کرده و کارنامه را ببینید؟`
+                : 'آیا می‌خواهید کارنامه نهایی خود را مشاهده کنید؟';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        document.getElementById('btn-modal-cancel').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-modal-ok').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            finishExam();
+        });
+
+        document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            clearInterval(app.timerId);
+            app.active = false;
+            showView('view-hero');
+        });
+    </script>
+</body>
+</html>
